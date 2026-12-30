@@ -63,3 +63,28 @@ function toggle(stop){
 toggle(matchMedia('(prefers-reduced-motion: reduce)').matches)
 motion.onclick=()=>toggle(!document.body.classList.contains('paused'))
 import('./scene.js').then(m=>m.start($('#world'))).catch(()=>{$('.hint').hidden=true;$('#world').style.cursor='auto'})
+const credentials=[...document.querySelectorAll('#certList li')]
+const searchCert=$('#certSearch'),topicCert=$('#certTopic'),toggleCert=$('#certToggle')
+let allCerts=false
+function displayCerts(){
+ const words=searchCert.value.toLowerCase().trim().split(/\s+/)
+ const results=credentials.filter(row=>{
+  const text=row.textContent.toLowerCase()
+  return (!topicCert.value||row.dataset.topic===topicCert.value)&&words.every(word=>text.includes(word))
+ })
+ const visible=allCerts||searchCert.value.trim()||topicCert.value?results:results.slice(0,8)
+ credentials.forEach(row=>row.hidden=!visible.includes(row))
+ $('#certCount').textContent=results.length?'Showing '+visible.length+' of '+results.length+' matching credentials':'No matches. Try another title, issuer or topic.'
+ toggleCert.hidden=!!(topicCert.value||searchCert.value.trim())
+ toggleCert.setAttribute('aria-expanded',allCerts)
+ toggleCert.textContent=allCerts?'Show fewer':'Show all '+credentials.length+' credentials'
+}
+searchCert.oninput=topicCert.onchange=()=>{allCerts=false;displayCerts()}
+toggleCert.onclick=()=>{
+ allCerts=!allCerts
+ displayCerts()
+ if(!allCerts)$('#certifications').scrollIntoView()
+ else {const next=credentials[8];next.tabIndex=-1;next.focus({preventScroll:true});next.scrollIntoView({block:'center'})}
+}
+displayCerts()
+

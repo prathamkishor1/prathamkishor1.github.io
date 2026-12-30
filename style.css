@@ -54,3 +54,16 @@ footer{background:radial-gradient(ellipse at 10% 100%,var(--glow),transparent 75
 #certifications p{font-size:15px;margin-top:5px}
 @media(min-width:761px) and (max-width:1130px){nav{gap:1.7vw;left:44%;font-size:14px}.tools{gap:8px}.tools .pill{padding-inline:14px}}
 @media(max-width:760px){#certifications ul{grid-template-columns:1fr;margin-top:26px}#certifications li{padding:19px 0;gap:16px}#certifications h2{font-size:min(10.8vw,48px)}}
+.certControls{display:flex;gap:14px;margin:32px 0 14px}
+.certControls input,.certControls select{font:600 16px M;color:var(--fg);background:var(--bg);border:1px solid var(--line);padding:13px 16px;border-radius:10px;min-width:0}
+.certControls input{flex:1}
+.certControls input::placeholder{color:var(--soft)}
+.certControls select{cursor:pointer}
+#certCount{font-size:14px}
+#certifications ul{margin-top:16px}
+#certifications h3 svg{width:.87em;height:.87em;color:var(--blue);stroke-width:2}
+#certifications h3 a:hover{text-decoration:underline;text-underline-offset:4px}
+#certifications li>svg{margin-left:3px}
+#certToggle{margin:24px auto 0}
+@media(max-width:660px){.certControls{flex-direction:column;gap:10px}.certControls input{flex:auto;padding:12px 9px}.certControls select{padding:12px 8px}}
+
