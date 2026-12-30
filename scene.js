@@ -3,48 +3,61 @@ export function start(canvas) {
  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true})
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-320,320,290,-290,1,2000)
  camera.position.z=900
- const studio=document.createElement('canvas');studio.width=1024;studio.height=512
- const ctx=studio.getContext('2d'),g=ctx.createLinearGradient(0,0,0,512)
- ;['#eee','#aaa','#393941','#050509','#999','#eee'].forEach((c,i)=>g.addColorStop([0,.39,.48,.52,.62,1][i],c))
- ctx.fillStyle=g;ctx.fillRect(0,0,1024,512)
- for(let i=0;i<5;i++){
- ctx.fillStyle='#080812';ctx.fillRect(200*i,50,60,270)
- ctx.fillStyle='white';ctx.fillRect(200*i+70,80,100,140);ctx.fillRect(200*i+70,260,15,110)}
- scene.environment=new T.CanvasTexture(studio);scene.environment.mapping=T.EquirectangularReflectionMapping
- const light=new T.DirectionalLight(0xffffff,2.2);light.position.set(-3,6,4)
- scene.add(light,new T.HemisphereLight(0xffffff,0xaaaaff,.65))
- const mask=new T.Mesh(new T.PlaneGeometry(300.8,377),new T.MeshBasicMaterial({colorWrite:false}))
- mask.rotation.z=-7*Math.PI/180;mask.renderOrder=-1;scene.add(mask)
- const actors=[]
- function add(geom,color,x,y,z,rx,ry,rz,metalness=.12){
- const mesh=new T.Mesh(geom,new T.MeshStandardMaterial({color,metalness,roughness:metalness>.8?.109:.235}))
- scene.add(mesh);actors.push({mesh,x,y,z,rx,ry,rz})}
- const ring=new T.TorusGeometry(85,36,48,768)
- const pos=ring.attributes.position
- for(let i=0;i<pos.count;i++){
- const x=pos.getX(i),y=pos.getY(i),a=Math.atan2(y,x),r=85,s=1+.024*Math.cos(a*96)
- pos.setXYZ(i,x*s+r*Math.cos(a)*(1-s),y*s+r*Math.sin(a)*(1-s),pos.getZ(i)*s)}
- ring.computeVertexNormals()
- add(ring,0x1836ff,-157,91,-150,.48,-.64,.2)
- const star=new T.Shape()
- for(let i=0;i<8;i++){
- const a=Math.PI*i/4,c=Math.cos(a),s=Math.sin(a)
- star[i?'lineTo':'moveTo'](59*c+9*s,59*s-9*c)
- star.absarc(59*c,59*s,9,a-Math.PI/2,a+Math.PI/2,false)
- star.lineTo(22*c-9*s,22*s+9*c)}
- star.closePath()
- add(new T.ExtrudeGeometry(star,{depth:12,bevelThickness:9,bevelSize:7,bevelSegments:10,curveSegments:12}).center(),0xc1fa12,171,148,120,-.29,.42,.31)
- add(new T.TorusKnotGeometry(57,20,250,40),0xffffff,166,-120,155,.26,-.5,.6,1)
- add(new T.SphereGeometry(49,64,48),0xff5707,-181,-104,110,0,0,0)
- add(new T.SphereGeometry(16,40,32),0x243cff,265,35,95,0,0,0)
+ const mask=new T.Mesh(new T.CircleGeometry(165,128),new T.MeshBasicMaterial({colorWrite:false}))
+ mask.renderOrder=-5;scene.add(mask)
+ const tau=2*Math.PI
+ const glow=document.createElement('canvas');glow.width=glow.height=128
+ const c=glow.getContext('2d'),gradient=c.createRadialGradient(64,64,0,64,64,64)
+ for(const [p,a] of [[0,1],[.04,.97],[.1,.55],[.22,.23],[.5,.07],[1,0]])gradient.addColorStop(p,'rgba(255,255,255,'+a+')')
+ c.fillStyle=gradient;c.fillRect(0,0,128,128)
+ const texture=new T.CanvasTexture(glow)
+ function flare(parent,color,size){
+ const s=new T.Sprite(new T.SpriteMaterial({map:texture,color,transparent:true,depthWrite:false}))
+ s.scale.set(size,size,1);parent.add(s);return s}
+ function curve(parent,pts,color,opacity){
+ const material=new T.LineBasicMaterial({color,transparent:true,opacity,depthWrite:false})
+ parent.add(new T.Line(new T.BufferGeometry().setFromPoints(pts),material))}
+ const tracks=[]
+ for(const [radius,tilt,angle,color,count] of [[282,-1.05,.39,0x39eaff,19],[263,-.88,-.61,0x9d73ff,9],[216,-.55,1.1,0x719cff,3]]){
+ const pivot=new T.Group(),ring=new T.Group()
+ scene.add(pivot);pivot.add(ring)
+ for(let i=0;i<count;i++){
+ const pts=[]
+ for(let j=0;j<=320;j++){
+ const a=j/320*tau,k=i/count-.5
+ const r=radius+k*(14+13*Math.sin(4*a))
+ pts.push(new T.Vector3(Math.cos(a)*r,Math.sin(a)*r,k*32*Math.cos(3*a)))}
+ curve(ring,pts,color,i===0?.84:.16)}
+ const lights=[]
+ for(let i=0;i<4;i++){
+ const bead=new T.Group();ring.add(bead)
+ const dot=new T.Mesh(new T.SphereGeometry(i?2:4,18,16),new T.MeshBasicMaterial({color:0xffffff}));bead.add(dot)
+ flare(bead,color,i?38:100);flare(bead,color,i?18:45)
+ lights.push(bead)}
+ tracks.push({pivot,ring,radius,tilt,angle,lights})}
+ const cloud=new T.Group();scene.add(cloud)
+ for(let j=0;j<3;j++){
+ const points=[]
+ for(let i=0;i<1800;i++){
+ const a=Math.random()*tau,r=188+Math.random()**2*88
+ points.push(Math.cos(a)*r,Math.sin(a)*r,(Math.random()-.5)*210)}
+ const geom=new T.BufferGeometry();geom.setAttribute('position',new T.Float32BufferAttribute(points,3))
+ cloud.add(new T.Points(geom,new T.PointsMaterial({size:[1.1,1.6,2.4][j],color:[0x80ecff,0xb599ff,0x5dbaff][j],transparent:true,opacity:[.62,.46,.33][j],depthWrite:false})))}
+ for(let i=0;i<120;i++){
+ const a=tau*i/120,r=181,l=i%5===0?7:2
+ curve(scene,[r,r+l].map(d=>new T.Vector3(Math.cos(a)*d,Math.sin(a)*d,0)),0x91dfff,.64)}
  let t=0,dx=0,dy=0,u=0,v=0,drag,visible=true,frame,last
  function draw(){
- actors.forEach(({mesh,x,y,z,rx,ry,rz},i)=>{
- const w=t*.75+i*1.7
- mesh.position.set(x+Math.sin(w)*5+u*z*.07,y+Math.cos(w)*9+v*z*.07,z)
- mesh.rotation.set(rx+dy+Math.sin(w)*.14+v*.18,ry+dx+Math.cos(w)*.17+u*.22,rz+t*[.08,-.16,.19,0,0][i])})
+ tracks.forEach(({pivot,ring,radius,tilt,angle,lights},i)=>{
+ pivot.rotation.z=angle+Math.sin(t*.29+i)*.085+dx*.36+u*.17
+ ring.rotation.x=tilt+Math.sin(dy+v*.55+t*.2)*.085
+ ring.rotation.z=t*.08+dx
+ lights.forEach((bead,j)=>{
+ const a=[3.27,.21,1.7][i]+j*tau/4+t*(.33+i*.08)
+ bead.position.set(Math.cos(a)*radius,Math.sin(a)*radius,0)})})
+ cloud.rotation.set(Math.sin(t*.17+dy)*.32,dx+t*.09+u*.22,t*.05)
  renderer.render(scene,camera)}
- function animate(now){t+=Math.min((now-last)/1000,.05);last=now;draw();frame=requestAnimationFrame(animate)}
+function animate(now){t+=Math.min((now-last)/1000,.05);last=now;draw();frame=requestAnimationFrame(animate)}
  function toggle(){cancelAnimationFrame(frame);last=performance.now();if(visible&&!document.body.classList.contains('paused')&&!document.hidden)frame=requestAnimationFrame(animate)}
  new IntersectionObserver(([e])=>{visible=e.isIntersecting;toggle()}).observe(canvas)
  document.addEventListener('visibilitychange',toggle);document.addEventListener('motion',toggle)

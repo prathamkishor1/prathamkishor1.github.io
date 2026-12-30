@@ -40,9 +40,12 @@ filters.forEach(b=>b.onclick=()=>{filters.forEach(x=>x.setAttribute('aria-presse
 $('#year').textContent=new Date().getFullYear()
 $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText($('.email a').textContent);$('#copied').textContent='Copied!'}catch{$('#copied').textContent='Select the address to copy it'}setTimeout(()=>$('#copied').textContent='',2300)}
 function theme(dark){document.documentElement.classList.toggle('dark',dark);$('#theme').setAttribute('aria-pressed',dark);$('#theme').innerHTML=dark?'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>':moon}
+const time=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'})
+function refresh(){ $('#local').textContent=time.format(new Date())+' IST' }
+refresh();setInterval(refresh,15000)
 const moon=$('#theme').innerHTML
-try{theme(localStorage.theme==='dark')}catch{}
-$('#theme').onclick=()=>{theme(!document.documentElement.classList.contains('dark'));try{localStorage.theme=document.documentElement.className}catch{}}
+try{theme(localStorage.theme!=='light')}catch{}
+$('#theme').onclick=()=>{theme(!document.documentElement.classList.contains('dark'));try{localStorage.theme=document.documentElement.className||'light'}catch{}}
 function menu(open){$('#links').classList.toggle('open',open);$('#menu').setAttribute('aria-expanded',open)}
 $('#menu').onclick=()=>menu(!$('#links').classList.contains('open'))
 document.addEventListener('click',e=>{if(!e.target.closest('#menu'))menu(false)})
